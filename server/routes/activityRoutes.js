@@ -2,6 +2,7 @@ import { Router } from 'express';
 import {
   createActivity,
   deleteActivity,
+  duplicateActivity,
   getActivity,
   listActivities,
   updateActivity,
@@ -13,6 +14,7 @@ router.use(protect, requireRole('teacher', 'admin'));
 router.post('/', createActivity);
 router.get('/', listActivities);
 router.get('/:id', getActivity);
+router.post('/:id/duplicate', duplicateActivity);
 router.put('/:id', updateActivity);
 router.delete('/:id', deleteActivity);
 

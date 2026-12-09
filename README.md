@@ -12,7 +12,13 @@ The workflow is **Demonstrate → Practise → Observe → Adapt**. There are no
 | Teacher | Build activities, assign them, review home reports, approve suggestions and see analytics. |
 | Admin | Platform overview, user management, and the full teacher toolset across every learner. |
 
-Home practice is recorded from the student's own login. There is no separate parent account role. Admins can create/deactivate teacher and student accounts, reset passwords and reassign learners to teachers.
+Account creation follows **Admin → Teacher → Student**:
+
+- **Admin** creates teacher accounts and can also create student accounts (with an assigned teacher).
+- **Teacher** creates student accounts for their own learners.
+- **Students** cannot create accounts. There is no public registration or parent role.
+
+When a teacher or student account is created, the system generates a temporary password (shown once to the creator). On first sign-in the user must set a new password before accessing their dashboard. Admin password resets also require the user to set a new password on next sign-in. The seeded demo accounts keep their configured passwords and are not forced through first-login password change.
 
 ## Stack
 
@@ -104,6 +110,8 @@ Production build: `cd client && npm run build`.
 
 ## Demo accounts
 
+The login page keeps these demo credentials visible in the "Explore demo accounts" section.
+
 | Role | Email | Password |
 | --- | --- | --- |
 | Admin | `admin@stepwise.app` | `Admin123!` |
@@ -129,15 +137,16 @@ All routes are under `/api` and require `Authorization: Bearer <token>` unless n
 | Method | Path | Purpose |
 | --- | --- | --- |
 | `GET` | `/health` | Health check (public) |
-| `POST` | `/auth/register` | Create a teacher account (public) |
+| `POST` | `/auth/register` | Disabled (returns 403; no public registration) |
 | `POST` | `/auth/login` | Sign in (public, rejects deactivated accounts) |
 | `GET` | `/auth/me` | Current user |
+| `POST` | `/auth/change-password` | Change password (authenticated; requires current password) |
 | `GET` | `/dashboard` | Role-aware teacher or admin dashboard |
 | `GET` | `/admin/users` | List all users (admin) |
-| `POST` | `/admin/users` | Create a teacher account (admin) |
+| `POST` | `/admin/users` | Create a teacher account (admin; returns one-time temporary password) |
 | `PATCH` | `/admin/users/:id` | Update name, email or active status (admin) |
 | `PATCH` | `/admin/users/:id/password` | Reset a password (admin) |
-| `GET/POST` | `/students` | List / create students |
+| `GET/POST` | `/students` | List / create students (teacher/admin; returns one-time temporary password) |
 | `GET/PUT` | `/students/:id` | Read / update a student |
 | `GET/POST` | `/activities` | List / create activities |
 | `GET/PUT/DELETE` | `/activities/:id` | Read / update / delete an activity |

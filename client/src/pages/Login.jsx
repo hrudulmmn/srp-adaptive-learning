@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
+import { Navigate, useNavigate } from 'react-router-dom';
+import { ArrowRight, Eye, EyeOff } from 'lucide-react';
 import AuthLayout from '../layouts/AuthLayout';
 import { Input } from '../components/Field';
 import Button from '../components/Button';
@@ -17,17 +17,29 @@ export default function Login() {
   const navigate = useNavigate();
   const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
-  if (user) return <Navigate to={`/${user.role}`} replace />;
+  if (user) {
+    return <Navigate to={user.mustChangePassword ? '/change-password' : `/${user.role}`} replace />;
+  }
 
   const submit = async (event) => {
     event.preventDefault();
+    if (loading) return;
     setError('');
+    setNotice('');
+    if (!form.email.trim() || !form.password) {
+      setError('Enter your email and password to continue.');
+      return;
+    }
     setLoading(true);
     try {
-      const nextUser = await login(form.email, form.password);
-      navigate(`/${nextUser.role}`, { replace: true });
+      const nextUser = await login(form.email.trim(), form.password);
+      navigate(nextUser.mustChangePassword ? '/change-password' : `/${nextUser.role}`, {
+        replace: true,
+      });
     } catch (err) {
       setError(err.friendlyMessage);
     } finally {
@@ -39,14 +51,6 @@ export default function Login() {
     <AuthLayout
       title="Welcome back"
       subtitle="Sign in to your teaching workspace, learning space or administrator overview."
-      footer={
-        <p>
-          New to Stepwise?{' '}
-          <Link to="/register" className="font-semibold text-primary underline-offset-4 hover:underline">
-            Create an account
-          </Link>
-        </p>
-      }
     >
       <form onSubmit={submit} className="space-y-5" noValidate>
         <Input
@@ -58,15 +62,46 @@ export default function Login() {
           onChange={(event) => setForm({ ...form, email: event.target.value })}
           required
         />
-        <Input
-          label="Password"
-          type="password"
-          autoComplete="current-password"
-          placeholder="Your password"
-          value={form.password}
-          onChange={(event) => setForm({ ...form, password: event.target.value })}
-          required
-        />
+        <label className="block">
+          <div className="mb-1.5 flex items-center justify-between gap-3">
+            <span className="text-sm font-semibold text-ink">Password</span>
+            <button
+              type="button"
+              onClick={() => {
+                setError('');
+                setNotice('Forgot your password? Ask an administrator to reset it for you.');
+              }}
+              className="text-xs font-semibold text-primary underline-offset-4 hover:underline"
+            >
+              Forgot password?
+            </button>
+          </div>
+          <div className="relative">
+            <input
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="current-password"
+              placeholder="Your password"
+              value={form.password}
+              onChange={(event) => setForm({ ...form, password: event.target.value })}
+              required
+              className="field pr-11"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((value) => !value)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted hover:text-ink"
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+            >
+              {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+            </button>
+          </div>
+        </label>
+
+        {notice && !error && (
+          <p className="rounded-xl border border-secondary/40 bg-secondary/10 px-4 py-3 text-sm text-ink" role="status">
+            {notice}
+          </p>
+        )}
         {error && (
           <p className="rounded-xl border border-danger/20 bg-danger/5 px-4 py-3 text-sm text-danger" role="alert">
             {error}

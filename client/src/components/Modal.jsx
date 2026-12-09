@@ -10,11 +10,13 @@ const sizes = {
 
 export default function Modal({ open, onClose, title, description, children, footer, size = 'md' }) {
   const closeRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (event) => {
-      if (event.key === 'Escape') onClose?.();
+      if (event.key === 'Escape') onCloseRef.current?.();
     };
     document.addEventListener('keydown', onKey);
     const previous = document.body.style.overflow;
@@ -24,7 +26,7 @@ export default function Modal({ open, onClose, title, description, children, foo
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = previous;
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 

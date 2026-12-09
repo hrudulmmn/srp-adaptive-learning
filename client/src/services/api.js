@@ -13,6 +13,14 @@ api.interceptors.response.use(
   (error) => {
     const message = error.response?.data?.message || 'Something went wrong. Please try again.';
     error.friendlyMessage = message;
+
+    if (error.response?.status === 401) {
+      const hadToken = localStorage.getItem('stepwise_token');
+      localStorage.removeItem('stepwise_token');
+      if (hadToken && !window.location.pathname.startsWith('/login')) {
+        window.location.assign('/login');
+      }
+    }
     return Promise.reject(error);
   }
 );

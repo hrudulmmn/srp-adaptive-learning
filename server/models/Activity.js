@@ -27,6 +27,8 @@ const activitySchema = new mongoose.Schema(
       },
     },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    isPlatform: { type: Boolean, default: false, index: true },
+    sourceActivity: { type: mongoose.Schema.Types.ObjectId, ref: 'Activity', default: null },
   },
   { timestamps: true }
 );

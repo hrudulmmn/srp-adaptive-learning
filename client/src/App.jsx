@@ -13,7 +13,7 @@ import StudentLayout from './layouts/StudentLayout';
 import { useAuth } from './context/AuthContext';
 
 import Login from './pages/Login';
-import Register from './pages/Register';
+import ChangePassword from './pages/ChangePassword';
 
 import AdminDashboard from './pages/admin/AdminDashboard';
 import AdminUsers from './pages/admin/AdminUsers';
@@ -63,6 +63,7 @@ function RoleHome() {
     );
   }
   if (!user) return <Navigate to="/login" replace />;
+  if (user.mustChangePassword) return <Navigate to="/change-password" replace />;
   return <Navigate to={`/${user.role}`} replace />;
 }
 
@@ -71,7 +72,15 @@ export default function App() {
     <Routes>
       <Route path="/" element={<RoleHome />} />
       <Route path="/login" element={<Login />} />
-      <Route path="/register" element={<Register />} />
+      <Route path="/register" element={<Navigate to="/login" replace />} />
+      <Route
+        path="/change-password"
+        element={
+          <ProtectedRoute allowPasswordChange>
+            <ChangePassword />
+          </ProtectedRoute>
+        }
+      />
 
       <Route
         path="/admin"

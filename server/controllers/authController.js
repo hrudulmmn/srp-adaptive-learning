@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 import StudentProfile from '../models/StudentProfile.js';
 import User from '../models/User.js';
 import { ApiError, asyncHandler } from '../utils/http.js';
+import { validatePassword } from '../utils/password.js';
 
 const signToken = (user) =>
   jwt.sign({ sub: user._id, role: user.role }, process.env.JWT_SECRET, {
@@ -18,27 +19,11 @@ async function present(user) {
   return data;
 }
 
-export const register = asyncHandler(async (req, res) => {
-  const { name, email, password, role } = req.body;
-  if (!name?.trim() || !email?.trim()) throw new ApiError(400, 'Name and email are required');
-  if (!password || password.length < 8) {
-    throw new ApiError(400, 'Password must be at least 8 characters');
-  }
-  if (role !== 'teacher') {
-    throw new ApiError(400, 'Public registration is for teachers. Student accounts are created by their teacher.');
-  }
-
-  const exists = await User.findOne({ email: email.toLowerCase().trim() });
-  if (exists) throw new ApiError(409, 'An account with this email already exists');
-
-  const user = await User.create({
-    name: name.trim(),
-    email: email.toLowerCase().trim(),
-    passwordHash: await bcrypt.hash(password, 10),
-    role,
-  });
-
-  res.status(201).json({ token: signToken(user), user: await present(user) });
+export const register = asyncHandler(async (_req, _res) => {
+  throw new ApiError(
+    403,
+    'Public registration is disabled. Ask an administrator for a teacher account.'
+  );
 });
 
 export const login = asyncHandler(async (req, res) => {
@@ -57,4 +42,35 @@ export const login = asyncHandler(async (req, res) => {
 
 export const me = asyncHandler(async (req, res) => {
   res.json({ user: await present(req.user) });
+});
+
+export const changePassword = asyncHandler(async (req, res) => {
+  const { currentPassword, newPassword, confirmPassword } = req.body;
+  if (!currentPassword || !newPassword || !confirmPassword) {
+    throw new ApiError(400, 'Enter your current password, a new password and confirmation');
+  }
+  if (newPassword !== confirmPassword) {
+    throw new ApiError(400, 'New password and confirmation do not match');
+  }
+  const strengthError = validatePassword(newPassword);
+  if (strengthError) throw new ApiError(400, strengthError);
+
+  const user = await User.findById(req.user._id).select('+passwordHash');
+  if (!user) throw new ApiError(404, 'Account not found');
+
+  const valid = await bcrypt.compare(currentPassword, user.passwordHash);
+  if (!valid) throw new ApiError(401, 'Current password is incorrect');
+  if (await bcrypt.compare(newPassword, user.passwordHash)) {
+    throw new ApiError(400, 'Choose a new password that is different from the current one');
+  }
+
+  user.passwordHash = await bcrypt.hash(newPassword, 10);
+  user.mustChangePassword = false;
+  await user.save();
+
+  res.json({
+    message: 'Password updated.',
+    token: signToken(user),
+    user: await present(user),
+  });
 });

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Plus, Users } from 'lucide-react';
+import { ArrowUpRight, Copy, Plus, Users } from 'lucide-react';
 import Avatar from '../../components/Avatar';
 import Button from '../../components/Button';
 import Card from '../../components/Card';
@@ -18,7 +18,6 @@ import { relativeDate } from '../../utils/labels';
 const emptyForm = {
   name: '',
   email: '',
-  password: '',
   age: '',
   learningPreferences: '',
   assignedTeacher: '',
@@ -35,6 +34,7 @@ export default function Students() {
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
+  const [createdCreds, setCreatedCreds] = useState(null);
 
   const students = data?.students || [];
 
@@ -43,8 +43,12 @@ export default function Students() {
     setSaving(true);
     setFormError('');
     try {
-      await api.post('/students', form);
-      push(`${form.name.split(' ')[0]}’s learning space is ready.`);
+      const { data } = await api.post('/students', form);
+      setCreatedCreds({
+        name: data.student.name,
+        email: data.student.email,
+        password: data.temporaryPassword,
+      });
       setOpen(false);
       setForm(emptyForm);
       reload();
@@ -52,6 +56,18 @@ export default function Students() {
       setFormError(err.friendlyMessage);
     } finally {
       setSaving(false);
+    }
+  };
+
+  const copyCreds = async () => {
+    if (!createdCreds) return;
+    try {
+      await navigator.clipboard.writeText(
+        `Stepwise login\nEmail: ${createdCreds.email}\nTemporary password: ${createdCreds.password}`
+      );
+      push('Copied.');
+    } catch {
+      push('Could not copy. Please copy it manually.', 'error');
     }
   };
 
@@ -123,7 +139,7 @@ export default function Students() {
         open={open}
         onClose={() => setOpen(false)}
         title="Add a student"
-        description="This creates a student login. You can choose their starter password and share it with the family."
+        description="This creates a student account. A temporary password will be generated and shown once."
         footer={
           <>
             <Button variant="secondary" onClick={() => setOpen(false)}>
@@ -163,25 +179,14 @@ export default function Students() {
               ))}
             </Select>
           )}
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Input
-              label="Starter password"
-              type="password"
-              hint="At least 8 characters."
-              value={form.password}
-              onChange={(event) => setForm({ ...form, password: event.target.value })}
-              required
-              minLength={8}
-            />
-            <Input
-              label="Age (optional)"
-              type="number"
-              min={3}
-              max={99}
-              value={form.age}
-              onChange={(event) => setForm({ ...form, age: event.target.value })}
-            />
-          </div>
+          <Input
+            label="Age (optional)"
+            type="number"
+            min={3}
+            max={99}
+            value={form.age}
+            onChange={(event) => setForm({ ...form, age: event.target.value })}
+          />
           <Textarea
             label="Learning preferences (optional)"
             hint="Sensory, communication or pacing notes that help others support this learner."
@@ -190,6 +195,30 @@ export default function Students() {
           />
           {formError && <p className="text-sm text-danger">{formError}</p>}
         </form>
+      </Modal>
+
+      <Modal
+        open={Boolean(createdCreds)}
+        onClose={() => setCreatedCreds(null)}
+        title="Student account created"
+        description="Copy these credentials now. The temporary password will not be shown again."
+        footer={<Button onClick={() => setCreatedCreds(null)}>Done</Button>}
+      >
+        {createdCreds && (
+          <div className="space-y-3">
+            <div className="rounded-xl border border-line bg-canvas p-4 text-sm">
+              <p><span className="font-semibold">Name:</span> {createdCreds.name}</p>
+              <p className="mt-1"><span className="font-semibold">Email:</span> {createdCreds.email}</p>
+              <p className="mt-1"><span className="font-semibold">Temporary password:</span> {createdCreds.password}</p>
+            </div>
+            <Button variant="secondary" onClick={copyCreds}>
+              <Copy size={14} aria-hidden="true" /> Copy credentials
+            </Button>
+            <p className="text-xs text-muted">
+              The student will be asked to set a new password on first sign-in.
+            </p>
+          </div>
+        )}
       </Modal>
     </div>
   );

@@ -1,5 +1,6 @@
 import Activity from '../models/Activity.js';
 import Assignment from '../models/Assignment.js';
+import User from '../models/User.js';
 import { accessibleStudentIds, assertStudentAccess } from '../utils/access.js';
 import { ApiError, asyncHandler } from '../utils/http.js';
 
@@ -17,11 +18,19 @@ export const createAssignment = asyncHandler(async (req, res) => {
   if (req.user.role !== 'admin' && String(profile.assignedTeacher) !== String(req.user._id)) {
     throw new ApiError(403, 'You can only assign activities to your own students');
   }
-  const activity =
-    req.user.role === 'admin'
-      ? await Activity.findById(activityId)
-      : await Activity.findOne({ _id: activityId, createdBy: req.user._id });
+  const activity = await Activity.findById(activityId);
   if (!activity) throw new ApiError(404, 'Activity not found');
+  const creator = String(activity.createdBy);
+  const adminOwned =
+    req.user.role === 'teacher' ? await User.exists({ _id: creator, role: 'admin' }) : false;
+  const canUse =
+    req.user.role === 'admin' ||
+    activity.isPlatform ||
+    creator === String(req.user._id) ||
+    Boolean(adminOwned);
+  if (!canUse) {
+    throw new ApiError(403, 'You can only assign platform activities or your own activities');
+  }
 
   const active = await Assignment.findOne({ studentId, activityId, status: 'assigned' });
   if (active) throw new ApiError(409, 'This activity is already assigned to the student');

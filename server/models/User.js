@@ -14,6 +14,7 @@ const userSchema = new mongoose.Schema(
     passwordHash: { type: String, required: true, select: false },
     role: { type: String, enum: ['teacher', 'student', 'admin'], required: true },
     active: { type: Boolean, default: true },
+    mustChangePassword: { type: Boolean, default: false },
   },
   {
     timestamps: true,

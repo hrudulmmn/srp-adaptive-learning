@@ -19,7 +19,8 @@ export function ToastProvider({ children }) {
   const push = useCallback(
     (message, tone = 'success') => {
       const id = Date.now() + Math.random();
-      setToasts((current) => [...current, { id, message, tone }]);
+      const text = typeof message === 'string' && message.trim() ? message : (tone === 'error' ? 'Something went wrong. Please try again.' : 'Done.');
+      setToasts((current) => [...current, { id, message: text, tone }]);
       window.setTimeout(() => dismiss(id), 4200);
     },
     [dismiss]

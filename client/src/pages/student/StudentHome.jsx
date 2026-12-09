@@ -128,23 +128,33 @@ export default function StudentHome() {
         </div>
         {reports.length ? (
           <div className="mt-4 divide-y divide-line">
-            {reports.slice(0, 3).map((report) => (
-              <div key={report._id} className="py-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="min-w-0 flex-1 truncate text-sm font-semibold">
-                    {report.activityId?.title}
-                  </p>
-                  <PerformanceBadge value={report.performance} />
-                  <span className="text-xs text-muted">{relativeDate(report.submittedAt)}</span>
+            {reports.slice(0, 3).map((report) => {
+              const replies = report.replies || (report.teacherFeedback ? [{ message: report.teacherFeedback, authorRole: 'teacher', createdAt: report.feedbackAt }] : []);
+              return (
+                <div key={report._id} className="py-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="min-w-0 flex-1 truncate text-sm font-semibold">
+                      {report.activityId?.title}
+                    </p>
+                    <PerformanceBadge value={report.performance} />
+                    <span className="text-xs text-muted">{relativeDate(report.createdAt || report.submittedAt)}</span>
+                  </div>
+                  {replies.length > 0 && (
+                    <div className="mt-2 space-y-2">
+                      {replies.map((reply, index) => (
+                        <p key={reply._id || index} className="rounded-lg bg-secondary/15 p-2.5 text-xs leading-relaxed text-ink">
+                          <span className="font-bold text-primary">
+                            {(reply.authorId?.name || (reply.authorRole === 'admin' ? 'Admin' : 'Teacher'))}:
+                          </span>{' '}
+                          {reply.message}
+                          <span className="ml-2 text-muted">{relativeDate(reply.createdAt)}</span>
+                        </p>
+                      ))}
+                    </div>
+                  )}
                 </div>
-                {report.teacherFeedback && (
-                  <p className="mt-1.5 rounded-lg bg-secondary/15 p-2.5 text-xs leading-relaxed text-ink">
-                    <span className="font-bold text-primary">Teacher reply: </span>
-                    {report.teacherFeedback}
-                  </p>
-                )}
-              </div>
-            ))}
+              );
+            })}
           </div>
         ) : (
           <p className="mt-4 text-sm text-muted">No home practice recorded yet.</p>

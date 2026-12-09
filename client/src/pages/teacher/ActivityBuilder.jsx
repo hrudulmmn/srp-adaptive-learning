@@ -11,6 +11,7 @@ import { PageSkeleton } from '../../components/Skeleton';
 import { CategoryBadge, DifficultyBadge } from '../../components/StatusBadges';
 import api from '../../services/api';
 import useApi from '../../hooks/useApi';
+import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { ART_OPTIONS, CATEGORY_LABELS } from '../../utils/labels';
 import { speak } from '../../utils/speak';
@@ -32,6 +33,7 @@ export default function ActivityBuilder() {
   const editing = Boolean(id);
   const navigate = useNavigate();
   const { push } = useToast();
+  const { user } = useAuth();
   const { data, loading, error } = useApi(editing ? `/activities/${id}` : null);
 
   const [form, setForm] = useState(emptyForm);
@@ -39,6 +41,12 @@ export default function ActivityBuilder() {
   const [formError, setFormError] = useState('');
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewStep, setPreviewStep] = useState(0);
+
+  const readOnly =
+    editing &&
+    data?.activity &&
+    user?.role !== 'admin' &&
+    String(data.activity.createdBy) !== String(user?._id);
 
   useEffect(() => {
     if (!data?.activity) return;
@@ -94,6 +102,7 @@ export default function ActivityBuilder() {
 
   const submit = async (event) => {
     event.preventDefault();
+    if (readOnly) return;
     setFormError('');
 
     if (!form.title.trim() || !form.description.trim()) {
@@ -135,24 +144,33 @@ export default function ActivityBuilder() {
       </button>
 
       <PageHeader
-        eyebrow={editing ? 'Edit activity' : 'New activity'}
-        title={editing ? 'Shape this learning sequence' : 'Create a learning activity'}
-        description="Clear, single-action steps are easier to follow. Add one image and one short instruction per step."
+        eyebrow={readOnly ? 'Platform activity' : editing ? 'Edit activity' : 'New activity'}
+        title={readOnly ? 'Preview this platform activity' : editing ? 'Shape this learning sequence' : 'Create a learning activity'}
+        description={readOnly ? 'This is a platform activity. Duplicate it from the library to make your own copy.' : 'Clear, single-action steps are easier to follow. Add one image and one short instruction per step.'}
         actions={
           <>
             <Button variant="secondary" onClick={() => { setPreviewStep(0); setPreviewOpen(true); }}>
               <Eye size={16} aria-hidden="true" /> Preview
             </Button>
-            <Button form="activity-form" type="submit" loading={saving}>
-              <Save size={16} aria-hidden="true" /> {editing ? 'Save changes' : 'Save activity'}
-            </Button>
+            {!readOnly && (
+              <Button form="activity-form" type="submit" loading={saving}>
+                <Save size={16} aria-hidden="true" /> {editing ? 'Save changes' : 'Save activity'}
+              </Button>
+            )}
           </>
         }
       />
 
+      {readOnly && (
+        <Card className="p-4 text-sm text-muted">
+          Read-only: platform activities can be assigned, but only the admin can change the original. Use &quot;Duplicate&quot; in the library to customize a copy.
+        </Card>
+      )}
+
       <form id="activity-form" onSubmit={submit}>
         <div className="grid gap-5 lg:grid-cols-12">
           <div className="space-y-5 lg:col-span-8">
+            <fieldset disabled={readOnly} className="space-y-5 border-0 p-0 m-0 min-w-0">
             <Card className="p-6">
               <h2 className="text-lg font-bold">Activity details</h2>
               <div className="mt-4 space-y-4">
@@ -322,6 +340,7 @@ export default function ActivityBuilder() {
                 {formError}
               </p>
             )}
+            </fieldset>
           </div>
 
           <div className="lg:col-span-4">

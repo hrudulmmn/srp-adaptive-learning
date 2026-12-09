@@ -3,6 +3,7 @@ import StudentProfile from '../models/StudentProfile.js';
 import User from '../models/User.js';
 import { assertStudentAccess, getOwnStudentProfile, serializeStudent } from '../utils/access.js';
 import { ApiError, asyncHandler } from '../utils/http.js';
+import { generateTemporaryPassword } from '../utils/password.js';
 
 const populate = (query) =>
   query.populate('userId', 'name email').populate('assignedTeacher', 'name email');
@@ -34,21 +35,20 @@ export const listStudents = asyncHandler(async (req, res) => {
 });
 
 export const createStudent = asyncHandler(async (req, res) => {
-  const { name, email, password, age, learningPreferences } = req.body;
+  const { name, email, age, learningPreferences } = req.body;
   if (!name?.trim() || !email?.trim()) throw new ApiError(400, 'Name and email are required');
-  if (!password || password.length < 8) {
-    throw new ApiError(400, 'A starter password of at least 8 characters is required');
-  }
   const assignedTeacher = await resolveTeacher(req);
 
   const exists = await User.findOne({ email: email.toLowerCase().trim() });
   if (exists) throw new ApiError(409, 'An account with this email already exists');
 
+  const temporaryPassword = generateTemporaryPassword();
   const user = await User.create({
     name: name.trim(),
     email: email.toLowerCase().trim(),
-    passwordHash: await bcrypt.hash(password, 10),
+    passwordHash: await bcrypt.hash(temporaryPassword, 10),
     role: 'student',
+    mustChangePassword: true,
   });
 
   try {
@@ -64,7 +64,11 @@ export const createStudent = asyncHandler(async (req, res) => {
   }
 
   const profile = await loadStudent((await StudentProfile.findOne({ userId: user._id }))._id);
-  res.status(201).json({ student: serializeStudent(profile) });
+  res.status(201).json({
+    student: serializeStudent(profile),
+    temporaryPassword,
+    message: 'Student account created. Share the temporary password securely; it will be shown only once.',
+  });
 });
 
 export const getStudent = asyncHandler(async (req, res) => {
